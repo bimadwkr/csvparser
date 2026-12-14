@@ -23,10 +23,12 @@ interface FollowerDataTableProps {
   customOrderActive?: boolean;
   customListCount?: number;
   onResetCustomOrder?: () => void;
+  platform?: string;
 }
 
 export const FollowerDataTable: React.FC<FollowerDataTableProps> = ({
   records,
+  platform = 'Instagram',
   onOpenReorderModal,
   customOrderActive,
   customListCount = 0,
@@ -256,7 +258,7 @@ export const FollowerDataTable: React.FC<FollowerDataTableProps> = ({
                 className="py-3 px-4 cursor-pointer hover:bg-slate-100/70 transition-colors group select-none min-w-[170px]"
               >
                 <div className="flex items-center">
-                  <span>Username Instagram</span>
+                  <span>Username {platform}</span>
                   {renderSortIcon('username')}
                 </div>
               </th>

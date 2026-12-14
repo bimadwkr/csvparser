@@ -26,6 +26,8 @@ interface CustomReorderModalProps {
   activeItems: string[];
   activeMode: ReorderMode;
   onApplyCustomOrder: (items: string[], mode: ReorderMode) => void;
+  platformLabel?: string;
+  linkExample?: string;
 }
 
 export const CustomReorderModal: React.FC<CustomReorderModalProps> = ({
@@ -34,7 +36,9 @@ export const CustomReorderModal: React.FC<CustomReorderModalProps> = ({
   records,
   activeItems,
   activeMode,
-  onApplyCustomOrder
+  onApplyCustomOrder,
+  platformLabel = 'Instagram',
+  linkExample
 }) => {
   const [mode, setMode] = useState<ReorderMode>(activeMode);
   const [inputText, setInputText] = useState('');
@@ -122,7 +126,7 @@ export const CustomReorderModal: React.FC<CustomReorderModalProps> = ({
               }`}
             >
               <Link2 className="w-3.5 h-3.5" />
-              <span>Urutkan by Link Instagram</span>
+              <span>Urutkan by Link {platformLabel}</span>
             </button>
             <button
               type="button"
@@ -145,7 +149,7 @@ export const CustomReorderModal: React.FC<CustomReorderModalProps> = ({
             <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
               <span>
                 {mode === 'link'
-                  ? 'Daftar Link Instagram (1 per baris atau dipisah koma)'
+                  ? `Daftar Link ${platformLabel} (1 per baris atau dipisah koma)`
                   : 'Daftar Username (1 per baris atau dipisah koma)'}
               </span>
             </label>
@@ -165,7 +169,7 @@ export const CustomReorderModal: React.FC<CustomReorderModalProps> = ({
             onChange={(e) => setInputText(e.target.value)}
             placeholder={
               mode === 'link'
-                ? `Contoh:\nhttps://www.instagram.com/reel/DfKj58RvRvk/\nhttps://www.instagram.com/reel/DfKmPuASMEU/\nhttps://www.instagram.com/p/DfKl8CmSm4s/`
+                ? (linkExample ?? `Contoh:\nhttps://www.instagram.com/reel/DfKj58RvRvk/\nhttps://www.instagram.com/reel/DfKmPuASMEU/\nhttps://www.instagram.com/p/DfKl8CmSm4s/`)
                 : `Contoh:\npamanjalanjalan\n@mumut.story\nmasway___`
             }
             className="w-full text-xs font-mono p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-colors placeholder-slate-400 leading-relaxed resize-none"

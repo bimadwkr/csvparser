@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Header } from './components/Header';
+import { Header, AppTab } from './components/Header';
 import { FileUploader } from './components/FileUploader';
 import { SummaryCards } from './components/SummaryCards';
 import { DataTable } from './components/DataTable';
@@ -7,13 +7,14 @@ import { ColumnMapper } from './components/ColumnMapper';
 import { DownloadButton } from './components/DownloadButton';
 import { CustomReorderModal } from './components/CustomReorderModal';
 import { FollowerSection } from './components/follower/FollowerSection';
+import { TikTokSection } from './components/tiktok/TikTokSection';
 import { ColumnMapping, ParseResult } from './types/instagram';
 import { parseInstagramCSV, buildRecordsFromRows, calculateSummary } from './utils/csvParser';
 import { ReorderMode, applyCustomOrder } from './utils/customReorder';
 import { ShieldCheck, Info } from 'lucide-react';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'posts' | 'followers'>('posts');
+  const [activeTab, setActiveTab] = useState<AppTab>('posts');
 
   // State for Post Metrics Parser
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
@@ -107,7 +108,10 @@ export function App() {
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {activeTab === 'followers' ? (
+        {activeTab === 'tiktok' ? (
+          /* TikTok Follower Parser Section */
+          <TikTokSection />
+        ) : activeTab === 'followers' ? (
           /* CSV Follower Parser Section */
           <FollowerSection />
         ) : (
@@ -211,7 +215,7 @@ export function App() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-6 mt-12 text-center text-xs text-slate-400">
         <div className="max-w-7xl mx-auto px-4">
-          Instagram CSV Studio &bull; Post Metrics Parser & CSV Follower Parser &bull; Export to CSV & Excel (.xlsx)
+          Instagram CSV Studio &bull; Post Metrics Parser, CSV Follower Parser & TikTok Follower Parser &bull; Export to CSV & Excel (.xlsx)
         </div>
       </footer>
     </div>

@@ -1,9 +1,11 @@
 import React from 'react';
-import { BarChart3, ShieldCheck, Users } from 'lucide-react';
+import { BarChart3, ShieldCheck, Users, Music2 } from 'lucide-react';
+
+export type AppTab = 'posts' | 'followers' | 'tiktok';
 
 interface HeaderProps {
-  activeTab: 'posts' | 'followers';
-  onTabChange: (tab: 'posts' | 'followers') => void;
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
@@ -63,6 +65,22 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange }) => {
             <Users className="w-4 h-4" />
             <span>CSV Follower Parser</span>
             <span className="px-1.5 py-0.2 bg-purple-200/80 text-purple-800 rounded-full text-[10px] font-bold">
+              Baru
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('tiktok')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              activeTab === 'tiktok'
+                ? 'bg-cyan-50 text-cyan-700 border border-cyan-200/80 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Music2 className="w-4 h-4" />
+            <span>TikTok Follower Parser</span>
+            <span className="px-1.5 py-0.2 bg-cyan-200/80 text-cyan-800 rounded-full text-[10px] font-bold">
               Baru
             </span>
           </button>

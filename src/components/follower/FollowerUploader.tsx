@@ -9,6 +9,8 @@ interface FollowerUploaderProps {
   currentFileSize?: number;
   onReset?: () => void;
   onLoadSample?: () => void;
+  platformLabel?: string;
+  sampleLabel?: string;
 }
 
 export const FollowerUploader: React.FC<FollowerUploaderProps> = ({
@@ -17,7 +19,9 @@ export const FollowerUploader: React.FC<FollowerUploaderProps> = ({
   currentFileName,
   currentFileSize,
   onReset,
-  onLoadSample
+  onLoadSample,
+  platformLabel = 'Instagram',
+  sampleLabel = 'Muat Contoh Data Follower'
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -132,10 +136,10 @@ export const FollowerUploader: React.FC<FollowerUploaderProps> = ({
           </div>
 
           <h3 className="text-lg font-semibold text-slate-900 mb-1">
-            Upload File CSV Follower Instagram
+            Upload File CSV Follower {platformLabel}
           </h3>
           <p className="text-sm text-slate-500 max-w-md mx-auto mb-5">
-            Tarik dan lepas file hasil scraping akun/follower Instagram ke sini, atau klik tombol di bawah untuk memilih file.
+            Tarik dan lepas file hasil scraping akun/follower {platformLabel} ke sini, atau klik tombol di bawah untuk memilih file.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -156,7 +160,7 @@ export const FollowerUploader: React.FC<FollowerUploaderProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 text-purple-500" />
-                Muat Contoh Data Follower
+                {sampleLabel}
               </button>
             )}
           </div>

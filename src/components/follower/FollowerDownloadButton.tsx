@@ -7,19 +7,24 @@ interface FollowerDownloadButtonProps {
   records: FollowerRecord[];
   onUploadAnother: () => void;
   customOrderActive?: boolean;
+  platform?: string;
+  filePrefix?: string;
 }
 
 export const FollowerDownloadButton: React.FC<FollowerDownloadButtonProps> = ({
   records,
   onUploadAnother,
-  customOrderActive
+  customOrderActive,
+  platform = 'Instagram',
+  filePrefix = 'instagram_followers_clean'
 }) => {
   const [downloadingFormat, setDownloadingFormat] = useState<'csv' | 'excel' | null>(null);
+  const exportOptions = { platform, filePrefix };
 
   const handleDownloadCSV = () => {
     setDownloadingFormat('csv');
     try {
-      downloadFollowerCSV(records);
+      downloadFollowerCSV(records, undefined, exportOptions);
     } finally {
       setTimeout(() => setDownloadingFormat(null), 500);
     }

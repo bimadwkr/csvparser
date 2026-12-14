@@ -13,9 +13,23 @@ export const FOLLOWER_EXPORT_COLUMNS = [
   'Error Description'
 ] as const;
 
-function formatRecordsForExport(records: FollowerRecord[]) {
+export interface FollowerExportOptions {
+  /** Platform label used in the username column header, e.g. "Instagram" or "TikTok" */
+  platform?: string;
+  /** Filename prefix without date/extension, e.g. "tiktok_followers_clean" */
+  filePrefix?: string;
+}
+
+function getExportColumns(platform: string): string[] {
+  return FOLLOWER_EXPORT_COLUMNS.map((col) =>
+    col === 'Username Instagram' ? `Username ${platform}` : col
+  );
+}
+
+function formatRecordsForExport(records: FollowerRecord[], platform: string) {
+  const usernameCol = `Username ${platform}`;
   return records.map((record) => ({
-    'Username Instagram': record.username,
+    [usernameCol]: record.username,
     'Full Name': record.userFullName || '',
     'Followers': record.followersCount !== null ? record.followersCount : '',
     'Following': record.followsCount !== null ? record.followsCount : '',
@@ -28,29 +42,32 @@ function formatRecordsForExport(records: FollowerRecord[]) {
 /**
  * Generate CSV for Follower data with UTF-8 BOM
  */
-export function generateFollowerCSV(records: FollowerRecord[]): string {
-  const rows = formatRecordsForExport(records);
+export function generateFollowerCSV(records: FollowerRecord[], options: FollowerExportOptions = {}): string {
+  const platform = options.platform ?? 'Instagram';
+  const columns = getExportColumns(platform);
+  const rows = formatRecordsForExport(records, platform);
 
   const csvBody = Papa.unparse(rows, {
-    columns: [...FOLLOWER_EXPORT_COLUMNS],
+    columns,
     quotes: false,
     header: true,
     newline: '\r\n'
   });
 
-  return '\uFEFF' + csvBody;
+  return '﻿' + csvBody;
 }
 
 /**
  * Download CSV for Follower data
  */
-export function downloadFollowerCSV(records: FollowerRecord[], customFilename?: string): void {
-  const csvContent = generateFollowerCSV(records);
+export function downloadFollowerCSV(records: FollowerRecord[], customFilename?: string, options: FollowerExportOptions = {}): void {
+  const csvContent = generateFollowerCSV(records, options);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
+  const prefix = options.filePrefix ?? 'instagram_followers_clean';
   const dateStr = formatDateISO();
-  const filename = customFilename || `instagram_followers_clean_${dateStr}.csv`;
+  const filename = customFilename || `${prefix}_${dateStr}.csv`;
 
   const link = document.createElement('a');
   link.href = url;
@@ -64,16 +81,17 @@ export function downloadFollowerCSV(records: FollowerRecord[], customFilename?: 
 /**
  * Download Excel (.xlsx) for Follower data
  */
-export function downloadFollowerExcel(records: FollowerRecord[], customFilename?: string): void {
-  const data = formatRecordsForExport(records);
+export function downloadFollowerExcel(records: FollowerRecord[], customFilename?: string, options: FollowerExportOptions = {}): void {
+  const platform = options.platform ?? 'Instagram';
+  const data = formatRecordsForExport(records, platform);
 
   const worksheet = XLSX.utils.json_to_sheet(data, {
-    header: [...FOLLOWER_EXPORT_COLUMNS]
+    header: getExportColumns(platform)
   });
 
   // Set column widths
   worksheet['!cols'] = [
-    { wch: 22 }, // Username Instagram
+    { wch: 22 }, // Username
     { wch: 28 }, // Full Name
     { wch: 14 }, // Followers
     { wch: 14 }, // Following
@@ -85,8 +103,9 @@ export function downloadFollowerExcel(records: FollowerRecord[], customFilename?
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Follower Data');
 
+  const prefix = options.filePrefix ?? 'instagram_followers_clean';
   const dateStr = formatDateISO();
-  const filename = customFilename || `instagram_followers_clean_${dateStr}.xlsx`;
+  const filename = customFilename || `${prefix}_${dateStr}.xlsx`;
 
   XLSX.writeFile(workbook, filename);
 }
