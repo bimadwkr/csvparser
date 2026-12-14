@@ -6,7 +6,8 @@ import { FollowerDownloadButton } from './FollowerDownloadButton';
 import { CustomReorderModal } from '../CustomReorderModal';
 import { FollowerParseResult } from '../../types/follower';
 import { parseFollowerCSV, calculateFollowerSummary } from '../../utils/followerParser';
-import { ReorderMode, extractInstagramIdentifier } from '../../utils/customReorder';
+import { ReorderMode } from '../../utils/customReorder';
+import { reorderFollowerRecords } from '../../utils/followerReorder';
 import { InstagramRecord } from '../../types/instagram';
 import { Users2, Info } from 'lucide-react';
 
@@ -65,44 +66,7 @@ export const FollowerSection: React.FC = () => {
   // Reorder logic for Follower records
   const activeRecords = useMemo(() => {
     if (!parseResult) return [];
-    if (customOrderItems.length === 0) return parseResult.records;
-
-    const priorityMap = new Map<string, number>();
-
-    if (reorderMode === 'link') {
-      customOrderItems.forEach((item, idx) => {
-        const id = extractInstagramIdentifier(item).toLowerCase();
-        if (id) priorityMap.set(id, idx);
-      });
-    } else {
-      customOrderItems.forEach((item, idx) => {
-        const clean = item.trim().replace(/^@+/, '').toLowerCase();
-        if (clean) priorityMap.set(clean, idx);
-      });
-    }
-
-    const indexed = parseResult.records.map((r, origIndex) => {
-      let key = '';
-      if (reorderMode === 'link') {
-        key = extractInstagramIdentifier(r.profileUrl).toLowerCase();
-      } else {
-        key = r.username.toLowerCase();
-      }
-      const rank = priorityMap.has(key) ? priorityMap.get(key)! : -1;
-      return { record: r, origIndex, rank };
-    });
-
-    indexed.sort((a, b) => {
-      if (a.rank !== -1 && b.rank !== -1) {
-        if (a.rank !== b.rank) return a.rank - b.rank;
-        return a.origIndex - b.origIndex;
-      }
-      if (a.rank !== -1) return -1;
-      if (b.rank !== -1) return 1;
-      return a.origIndex - b.origIndex;
-    });
-
-    return indexed.map((item) => item.record);
+    return reorderFollowerRecords(parseResult.records, customOrderItems, reorderMode);
   }, [parseResult, customOrderItems, reorderMode]);
 
   const activeSummary = useMemo(() => {

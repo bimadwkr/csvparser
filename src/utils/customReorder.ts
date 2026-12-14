@@ -101,7 +101,106 @@ export interface ReorderResult {
 }
 
 /**
- * Reorder records based on custom Instagram links or usernames
+ * Normalized lookup key for one custom list item in the given mode
+ */
+export function customItemKey(item: string, mode: ReorderMode): string {
+  return mode === 'link'
+    ? extractInstagramIdentifier(item).toLowerCase()
+    : item.trim().replace(/^@+/, '').toLowerCase();
+}
+
+export interface CustomOrderResult<T> {
+  reordered: T[];
+  matchedItems: string[];
+  unmatchedItems: string[];
+}
+
+/**
+ * Generic reorder that follows the custom list exactly:
+ * - each list item, in input order, emits its matching record(s) in original CSV order
+ * - a list item with no match emits makeMissing(item, index) (a row filled with zeros)
+ * - records not in the list keep their original order at the bottom
+ */
+export function reorderByCustomList<T>(
+  records: T[],
+  items: string[],
+  mode: ReorderMode,
+  keysOf: (record: T, mode: ReorderMode) => string[],
+  makeMissing: (item: string, index: number) => T
+): CustomOrderResult<T> {
+  const recordsByKey = new Map<string, number[]>();
+  records.forEach((record, idx) => {
+    for (const key of new Set(keysOf(record, mode))) {
+      if (!key) continue;
+      const list = recordsByKey.get(key);
+      if (list) {
+        list.push(idx);
+      } else {
+        recordsByKey.set(key, [idx]);
+      }
+    }
+  });
+
+  const emitted = new Set<number>();
+  const seenKeys = new Set<string>();
+  const reordered: T[] = [];
+  const matchedItems: string[] = [];
+  const unmatchedItems: string[] = [];
+
+  items.forEach((item, index) => {
+    const key = customItemKey(item, mode);
+    if (!key || seenKeys.has(key)) return;
+    seenKeys.add(key);
+
+    const matches = (recordsByKey.get(key) ?? []).filter((i) => !emitted.has(i));
+    if (matches.length > 0) {
+      for (const i of matches) {
+        emitted.add(i);
+        reordered.push(records[i]);
+      }
+      matchedItems.push(item);
+    } else {
+      reordered.push(makeMissing(item, index));
+      unmatchedItems.push(item);
+    }
+  });
+
+  records.forEach((record, idx) => {
+    if (!emitted.has(idx)) reordered.push(record);
+  });
+
+  return { reordered, matchedItems, unmatchedItems };
+}
+
+function instagramKeys(record: InstagramRecord, mode: ReorderMode): string[] {
+  if (mode === 'link') {
+    const keys = [extractInstagramIdentifier(record.videoLink).toLowerCase()];
+    // Raw shortcode column as backup
+    if (record.raw['code']) {
+      keys.push(extractInstagramIdentifier(record.raw['code']).toLowerCase());
+    }
+    return keys;
+  }
+  return [record.username.trim().replace(/^@+/, '').toLowerCase()];
+}
+
+function emptyInstagramRecord(item: string, mode: ReorderMode, index: number): InstagramRecord {
+  return {
+    id: `custom-missing-${index}`,
+    username: mode === 'username' ? item.trim().replace(/^@+/, '') : '',
+    videoLink: mode === 'link' ? item.trim() : '',
+    view: 0,
+    like: 0,
+    comment: 0,
+    share: 0,
+    bookmarks: 0,
+    raw: {}
+  };
+}
+
+/**
+ * Reorder records based on custom Instagram links or usernames.
+ * Output follows the input list exactly; list items missing from the data become zero rows.
  */
 export function applyCustomOrder(
   records: InstagramRecord[],
@@ -116,90 +215,13 @@ export function applyCustomOrder(
     };
   }
 
-  // Build priority map
-  const priorityMap = new Map<string, number>();
-
-  if (mode === 'link') {
-    items.forEach((item, idx) => {
-      const id = extractInstagramIdentifier(item).toLowerCase();
-      if (id) {
-        priorityMap.set(id, idx);
-      }
-    });
-  } else {
-    items.forEach((item, idx) => {
-      const cleanUname = item.trim().replace(/^@+/, '').toLowerCase();
-      if (cleanUname) {
-        priorityMap.set(cleanUname, idx);
-      }
-    });
-  }
-
-  const matchedSet = new Set<string>();
-
-  const indexed = records.map((record, origIndex) => {
-    let key = '';
-    if (mode === 'link') {
-      key = extractInstagramIdentifier(record.videoLink).toLowerCase();
-      // Check raw code as backup
-      if (!priorityMap.has(key) && record.raw['code']) {
-        const rawCodeKey = extractInstagramIdentifier(record.raw['code']).toLowerCase();
-        if (priorityMap.has(rawCodeKey)) {
-          key = rawCodeKey;
-        }
-      }
-    } else {
-      key = record.username.trim().replace(/^@+/, '').toLowerCase();
-    }
-
-    const rank = priorityMap.has(key) ? priorityMap.get(key)! : -1;
-    if (rank !== -1) {
-      matchedSet.add(key);
-    }
-
-    return {
-      record,
-      origIndex,
-      rank
-    };
-  });
-
-  indexed.sort((a, b) => {
-    // Both in custom list
-    if (a.rank !== -1 && b.rank !== -1) {
-      if (a.rank !== b.rank) {
-        return a.rank - b.rank;
-      }
-      return a.origIndex - b.origIndex;
-    }
-    // Only a is in custom list
-    if (a.rank !== -1) return -1;
-    // Only b is in custom list
-    if (b.rank !== -1) return 1;
-    // Neither in custom list -> preserve original order
-    return a.origIndex - b.origIndex;
-  });
-
-  const matchedItems: string[] = [];
-  const unmatchedItems: string[] = [];
-
-  for (const item of items) {
-    const key = mode === 'link'
-      ? extractInstagramIdentifier(item).toLowerCase()
-      : item.trim().replace(/^@+/, '').toLowerCase();
-
-    if (matchedSet.has(key)) {
-      matchedItems.push(item);
-    } else {
-      unmatchedItems.push(item);
-    }
-  }
-
-  return {
-    reordered: indexed.map((item) => item.record),
-    matchedItems,
-    unmatchedItems
-  };
+  return reorderByCustomList(
+    records,
+    items,
+    mode,
+    instagramKeys,
+    (item, index) => emptyInstagramRecord(item, mode, index)
+  );
 }
 
 // Backward compatibility alias

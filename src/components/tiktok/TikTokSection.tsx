@@ -7,7 +7,8 @@ import { CustomReorderModal } from '../CustomReorderModal';
 import { FollowerParseResult } from '../../types/follower';
 import { calculateFollowerSummary } from '../../utils/followerParser';
 import { parseTikTokFollowerCSV } from '../../utils/tiktokParser';
-import { ReorderMode, applyCustomOrder } from '../../utils/customReorder';
+import { ReorderMode } from '../../utils/customReorder';
+import { reorderFollowerRecords } from '../../utils/followerReorder';
 import { InstagramRecord } from '../../types/instagram';
 import { Music2, Info } from 'lucide-react';
 
@@ -66,13 +67,8 @@ export const TikTokSection: React.FC = () => {
   // Reorder by TikTok profile link or username; unmatched rows stay at the bottom in original order
   const activeRecords = useMemo(() => {
     if (!parseResult) return [];
-    if (customOrderItems.length === 0) return parseResult.records;
-
-    const byId = new Map(parseResult.records.map((r) => [r.id, r]));
-    return applyCustomOrder(modalRecords, customOrderItems, reorderMode).reordered.map(
-      (m) => byId.get(m.id)!
-    );
-  }, [parseResult, modalRecords, customOrderItems, reorderMode]);
+    return reorderFollowerRecords(parseResult.records, customOrderItems, reorderMode);
+  }, [parseResult, customOrderItems, reorderMode]);
 
   const activeSummary = useMemo(() => calculateFollowerSummary(activeRecords), [activeRecords]);
 
